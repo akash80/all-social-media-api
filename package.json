@@ -31,6 +31,7 @@
   "scripts": {
     "build": "tsc && tsc -p tsconfig.cjs.json",
     "example": "npm run build && npx tsx examples/post-once.ts",
+    "git": "git config user.name \"akash80\" && git config user.email \"aroraakashduper@gmail.com\"",
     "prepublishOnly": "npm run build",
     "test": "vitest run",
     "test:e2e": "dotenv -e .env -- vitest run --config vitest.config.e2e.ts"
