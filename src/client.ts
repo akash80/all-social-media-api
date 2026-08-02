@@ -50,11 +50,13 @@ import {
   replyToPost as threadsReplyToPost,
   deletePost as threadsDeletePost,
 } from "./platforms/threads.js";
+import { postToWhatsApp } from "./platforms/whatsapp.js";
 
 const POST_ON_FACEBOOK: PlatformCode = "f";
 const POST_ON_INSTAGRAM: PlatformCode = "i";
 const POST_ON_LINKEDIN: PlatformCode = "l";
 const POST_ON_THREADS: PlatformCode = "t";
+const POST_ON_WHATSAPP: PlatformCode = "w";
 
 /** Progress callbacks for incremental UI or persistence (e.g. "Facebook done, Instagram in progress"). */
 export interface CrossPostProgressCallbacks {
@@ -284,6 +286,49 @@ export class SocialPostingClient {
                 linkAttachment: params.linkAttachment,
               }
             );
+            return {
+              platform: label,
+              code,
+              postId: result.postId,
+              permalink: result.permalink,
+              content,
+              postedAt: new Date().toISOString(),
+            };
+          };
+          const [pr, attempt] = retries > 0
+            ? await withRetries(doPost, { retries, retryDelayMs })
+            : [await doPost(), 1];
+          const withAttempt = { ...pr, attempt };
+          if (attempt > maxAttempt) maxAttempt = attempt;
+          platformResults.push(withAttempt);
+          this.options.progress?.onPlatformDone?.(label, code, withAttempt);
+        } else if (code === POST_ON_WHATSAPP) {
+          const whatsappConfig = this.config.whatsapp;
+          if (!whatsappConfig?.accessToken || !whatsappConfig?.phoneNumberId) {
+            failed.push({
+              platform: label,
+              error: "WhatsApp config missing (accessToken, phoneNumberId)",
+            });
+            const pr: PlatformResult = {
+              platform: label,
+              code,
+              error: "WhatsApp config missing (accessToken, phoneNumberId)",
+              content,
+            };
+            platformResults.push(pr);
+            this.options.progress?.onPlatformDone?.(label, code, pr);
+            continue;
+          }
+          const doPost = async (): Promise<PlatformResult> => {
+            const result = await postToWhatsApp(whatsappConfig, {
+              content,
+              recipientPhoneNumber: params.whatsappRecipientPhoneNumber,
+              messageType: params.whatsappMessageType,
+              imageUrl,
+              documentUrl: params.documentUrl,
+              filename: params.whatsappFilename,
+              template: params.whatsappTemplate,
+            });
             return {
               platform: label,
               code,

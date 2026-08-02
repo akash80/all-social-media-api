@@ -1,7 +1,7 @@
 {
   "name": "all-social-media-api",
-  "version": "1.0.3",
-  "description": "Post to Facebook, Instagram, LinkedIn, and Threads from Node.js: cross-post content and images, fetch recent posts with comments, reply to comments in batch, create Meta ads, and delete posts.",
+  "version": "1.1.0",
+  "description": "Post to Facebook, Instagram, LinkedIn, Threads, and WhatsApp from Node.js: cross-post content, images, PDF documents, fetch recent posts with comments, reply to comments in batch, create Meta ads, and delete posts.",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -41,6 +41,7 @@
     "instagram",
     "linkedin",
     "threads",
+    "whatsapp",
     "cross-post",
     "all-social-media-api",
     "marketing",

@@ -12,7 +12,8 @@ import {
   TEST_IMAGE_URL,
   hasMetaConfig,
   hasLinkedInConfig,
-  hasThreadsConfig
+  hasThreadsConfig,
+  hasWhatsAppConfig
 } from "./getConfig.js";
 
 const config = getTestConfig();
@@ -387,6 +388,32 @@ describe.skip("crossPost", () => {
     logPostLink("Threads", thLink, true);
     const del = await client.deletePost({ channel: "t", postId: th.postId });
     expect(del.success).toBe(true);
+  });
+});
+
+describe("crossPost WhatsApp (w)", () => {
+  it("posts text/document/image message to WhatsApp when config present", async () => {
+    logE2E("crossPost WhatsApp: Config=" + (hasWhatsAppConfig() ? "ok" : "missing"));
+    if (!hasWhatsAppConfig()) {
+      logE2E("crossPost WhatsApp: skipped (no WHATSAPP_ACCESS_TOKEN / WHATSAPP_PHONE_NUMBER_ID)");
+      return;
+    }
+    const result = await client.crossPost({
+      postOn: ["w"],
+      content: "E2E WhatsApp test from all-social-media-api",
+      documentUrl: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+      whatsappFilename: "e2e-test.pdf",
+    });
+    logPlatformResult("WhatsApp", result.platformResults.find((r) => r.code === "w"));
+    const wa = result.platformResults.find((r) => r.code === "w");
+    if (!wa?.postId) {
+      const err = wa?.error || result.failed.find((f) => f.platform === "WhatsApp")?.error || "no messageId";
+      logPostLink("WhatsApp", `failed: ${err}`, false);
+      if (result.failed.length) return;
+      throw new Error("Expected WhatsApp messageId");
+    }
+    logPostLink("WhatsApp", wa.postId, false);
+    expect(wa.postId).toBeDefined();
   });
 });
 

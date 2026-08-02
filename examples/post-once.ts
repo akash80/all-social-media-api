@@ -40,23 +40,31 @@ function getConfig(): SocialPostingConfig {
       accessToken: process.env.THREADS_ACCESS_TOKEN,
     };
   }
+  if (process.env.WHATSAPP_ACCESS_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID) {
+    config.whatsapp = {
+      accessToken: process.env.WHATSAPP_ACCESS_TOKEN,
+      phoneNumberId: process.env.WHATSAPP_PHONE_NUMBER_ID,
+      recipientPhoneNumber: process.env.WHATSAPP_RECIPIENT_PHONE_NUMBER ?? undefined,
+    };
+  }
   return config;
 }
 
 async function main() {
   const config = getConfig();
-  if (!config.meta && !config.linkedin && !config.threads) {
+  if (!config.meta && !config.linkedin && !config.threads && !config.whatsapp) {
     console.error(
-      "Set at least one platform's env vars. See README for META_*, LINKEDIN_*, THREADS_*."
+      "Set at least one platform's env vars. See README for META_*, LINKEDIN_*, THREADS_*, WHATSAPP_*."
     );
     process.exit(1);
   }
 
-  const postOn: Array<"f" | "i" | "l" | "t"> = [];
+  const postOn: Array<"f" | "i" | "l" | "t" | "w"> = [];
   if (config.meta?.pageId) postOn.push("f");
   if (config.meta?.instagramBusinessAccountId) postOn.push("i");
   if (config.linkedin) postOn.push("l");
   if (config.threads) postOn.push("t");
+  if (config.whatsapp) postOn.push("w");
 
   if (postOn.length === 0) {
     console.error("No platform had required credentials. Check env.");

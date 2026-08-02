@@ -1,7 +1,7 @@
 /**
- * Platform codes: f = Facebook, i = Instagram, l = LinkedIn, t = Threads.
+ * Platform codes: f = Facebook, i = Instagram, l = LinkedIn, t = Threads, w = WhatsApp.
  */
-export type PlatformCode = "f" | "i" | "l" | "t";
+export type PlatformCode = "f" | "i" | "l" | "t" | "w";
 
 /**
  * Meta (Facebook + Instagram) configuration.
@@ -43,12 +43,42 @@ export interface ThreadsConfig {
 }
 
 /**
+ * WhatsApp Business Cloud API configuration.
+ */
+export interface WhatsAppConfig {
+  /** Meta Access Token with whatsapp_business_messaging scope. */
+  accessToken: string;
+  /** WhatsApp Phone Number ID (e.g. "1163378523536499"). Required to send messages. */
+  phoneNumberId: string;
+  /** Default recipient phone number with country code (e.g. "15551234567"). Optional if passed per request. */
+  recipientPhoneNumber?: string;
+}
+
+/**
+ * WhatsApp message types: text, image, document (PDF), or template.
+ */
+export type WhatsAppMessageType = "text" | "image" | "document" | "template";
+
+/**
+ * WhatsApp template configuration for messaging outside active 24-hour window.
+ */
+export interface WhatsAppTemplate {
+  /** Template name registered and approved in WhatsApp Manager (e.g. "hello_world"). */
+  name: string;
+  /** Language code (default "en_US"). */
+  languageCode?: string;
+  /** Optional parameters / components for template. */
+  components?: Array<Record<string, unknown>>;
+}
+
+/**
  * Credentials per platform. Pass only the platforms you use.
  */
 export interface SocialPostingConfig {
   meta?: MetaConfig;
   linkedin?: LinkedInConfig;
   threads?: ThreadsConfig;
+  whatsapp?: WhatsAppConfig;
 }
 
 /**
@@ -87,7 +117,7 @@ export interface MetaTargeting {
  * Parameters for cross-posting to one or more platforms.
  */
 export interface CrossPostParams {
-  /** Platforms to post to: f = Facebook, i = Instagram, l = LinkedIn, t = Threads. */
+  /** Platforms to post to: f = Facebook, i = Instagram, l = LinkedIn, t = Threads, w = WhatsApp. */
   postOn: PlatformCode[];
   /** Main post content (or base content if contentAdapter is used). */
   content: string;
@@ -101,6 +131,18 @@ export interface CrossPostParams {
   platformContent?: Partial<Record<PlatformCode, string>>;
   /** Optional content suffix appended to all platforms (e.g. disclaimer). */
   contentSuffix?: string;
+
+  // WhatsApp specific params
+  /** Recipient phone number with country code (e.g. "15551234567"). Overrides config default. */
+  whatsappRecipientPhoneNumber?: string;
+  /** Explicit WhatsApp message type ("text" | "image" | "document" | "template"). Auto-detected if documentUrl or imageUrl is set. */
+  whatsappMessageType?: WhatsAppMessageType;
+  /** Public URL of PDF document (or DOCX/XLSX/TXT file) to send via WhatsApp (up to 100MB). */
+  documentUrl?: string;
+  /** Custom filename for PDF / document attachment in WhatsApp (e.g. "Invoice.pdf"). */
+  whatsappFilename?: string;
+  /** Approved WhatsApp template details for messaging outside active 24h customer window. */
+  whatsappTemplate?: WhatsAppTemplate;
 
   // Meta (Facebook) only
   targeting?: MetaTargeting;
@@ -158,7 +200,7 @@ export interface CrossPostResult {
  * Hint for uploadImage to build storage paths (e.g. marketing_posts/cross_123/image.png).
  */
 export interface UploadImageHint {
-  /** Platform code ("f" | "i" | "l" | "t") when known. */
+  /** Platform code ("f" | "i" | "l" | "t" | "w") when known. */
   platform?: string;
   /** Your post/batch id when known, for path namespacing. */
   postId?: string;
@@ -176,7 +218,7 @@ export type UploadImage = (
 
 /**
  * Optional: adapt content per platform (e.g. shorter for Threads, tone for LinkedIn).
- * @param platformCode - Platform code ("f"|"i"|"l"|"t") so you can switch without string-matching labels.
+ * @param platformCode - Platform code ("f"|"i"|"l"|"t"|"w") so you can switch without string-matching labels.
  */
 export type ContentAdapter = (
   content: string,

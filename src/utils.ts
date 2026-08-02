@@ -52,4 +52,5 @@ export const CODE_TO_PLATFORM_LABEL: Record<PlatformCode, string> = {
   i: "Instagram",
   l: "LinkedIn",
   t: "Threads",
+  w: "WhatsApp",
 };

@@ -1,5 +1,5 @@
 /**
- * all-social-media-api – Cross-post to Facebook, Instagram, LinkedIn, and Threads.
+ * all-social-media-api – Cross-post to Facebook, Instagram, LinkedIn, Threads, and WhatsApp.
  * @author Akash Arora
  * @license MIT
  */
@@ -12,6 +12,9 @@ export type {
   MetaConfig,
   LinkedInConfig,
   ThreadsConfig,
+  WhatsAppConfig,
+  WhatsAppMessageType,
+  WhatsAppTemplate,
   CrossPostParams,
   CrossPostResult,
   PlatformResult,

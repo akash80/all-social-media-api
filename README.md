@@ -4,15 +4,15 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Node 18+](https://img.shields.io/badge/node-18%2B-brightgreen)](https://nodejs.org/)
 
-**All social media api to Facebook, Instagram, Meta Ads, LinkedIn, and Threads from Node.js** with a simple, config-driven API. Framework-agnostic: pass your own credentials and optional image upload or content-adaptation callbacks.
+**All social media api to Facebook, Instagram, Meta Ads, LinkedIn, Threads, and WhatsApp from Node.js** with a simple, config-driven API. Framework-agnostic: pass your own credentials and optional image upload or content-adaptation callbacks.
 
 ---
 
 ## Why use this?
 
-- **One API** — Post to one or more platforms, fetch recent posts with comments, reply in batch, create Meta ads, delete posts.
+- **One API** — Post to one or more platforms (including text, images, and PDF documents), fetch recent posts with comments, reply in batch, create Meta ads, delete posts.
 - **You own credentials** — The library never reads `process.env`; you pass a config object (from env, secrets, or anywhere).
-- **Flexible** — Custom `uploadImage` (e.g. S3, Cloud Storage), per-platform `contentAdapter`, retries, progress callbacks.
+- **Flexible** — Custom `uploadImage` (e.g. S3, Cloud Storage), per-platform `contentAdapter`, PDF document attachments, WhatsApp templates, retries, progress callbacks.
 - **Dual format** — ESM + CommonJS; works with `import` or `require` in Node, serverless, or any JS runtime.
 
 ---
@@ -37,9 +37,10 @@ The library does **not** read `.env` — you build a config object and pass it i
 | Instagram | `config.meta` | `pageAccessToken`, `instagramBusinessAccountId` (same Page) |
 | LinkedIn  | `config.linkedin` | `accessToken`, and `personUrn` and/or `organizationUrn` |
 | Threads   | `config.threads` | `userId`, `accessToken` |
+| WhatsApp  | `config.whatsapp` | `accessToken`, `phoneNumberId` (and default `recipientPhoneNumber` or pass per call) |
 
-**Quick option:** Get tokens for Meta, LinkedIn, and Threads in one place with [Social OAuth](https://rfidsoftwares.com/social-oauth/).  
-**Step-by-step:** See [Getting credentials and tokens](#getting-credentials-and-tokens) for Meta, LinkedIn, and Threads.
+**Quick option:** Get tokens for Meta, LinkedIn, Threads, and WhatsApp in one place with [Social OAuth](https://rfidsoftwares.com/social-oauth/).  
+**Step-by-step:** See [Getting credentials and tokens](#getting-credentials-and-tokens) for Meta, LinkedIn, Threads, and WhatsApp.
 
 For local dev and the example, copy `.env.example` to `.env` and set the variables for the platforms you use.
 
@@ -64,14 +65,29 @@ const config = {
     userId: process.env.THREADS_USER_ID,
     accessToken: process.env.THREADS_ACCESS_TOKEN,
   },
+  whatsapp: {
+    accessToken: process.env.WHATSAPP_ACCESS_TOKEN,
+    phoneNumberId: process.env.WHATSAPP_PHONE_NUMBER_ID,
+    recipientPhoneNumber: process.env.WHATSAPP_RECIPIENT_PHONE_NUMBER,
+  },
 };
 
 const client = new SocialPostingClient(config);
+
+// Cross-post text/image to Facebook, Instagram, LinkedIn, Threads, and WhatsApp
 const result = await client.crossPost({
-  postOn: ["f", "i", "l", "t"],  // f=Facebook, i=Instagram, l=LinkedIn, t=Threads
+  postOn: ["f", "i", "l", "t", "w"],  // f=Facebook, i=Instagram, l=LinkedIn, t=Threads, w=WhatsApp
   content: "Hello from all-social-media-api!",
   imageUrl: "https://example.com/image.jpg",
   hashtags: ["nodejs", "social"],
+});
+
+// Or send a PDF document via WhatsApp:
+await client.crossPost({
+  postOn: ["w"],
+  content: "Here is your monthly invoice statement.",
+  documentUrl: "https://example.com/invoice.pdf",
+  whatsappFilename: "Invoice_Aug_2026.pdf",
 });
 
 console.log(result.batchStatus);   // "full" | "partial" | "failed"
@@ -97,10 +113,10 @@ Or: `npx tsx examples/post-once.ts`. Optionally set `POST_IMAGE_URL`, `POST_CONT
 
 ## Architecture (high-level)
 
-1. **Config** — You provide credentials per platform (meta, linkedin, threads). No magic env loading.
+1. **Config** — You provide credentials per platform (meta, linkedin, threads, whatsapp). No magic env loading.
 2. **Client** — `new SocialPostingClient(config, options?)`. Options: `uploadImage`, `contentAdapter`, `contentSuffix`, `progress`.
-3. **Methods** — `crossPost`, `getRecentPosts`, `replyToComments`, `runMetaAds`, `deletePost`. Platform codes: `"f"` (Facebook), `"i"` (Instagram), `"l"` (LinkedIn), `"t"` (Threads).
-4. **Images** — Use `imageUrl` (public URL) or `imageBuffer` + your own `uploadImage` callback that returns a public URL.
+3. **Methods** — `crossPost`, `getRecentPosts`, `replyToComments`, `runMetaAds`, `deletePost`. Platform codes: `"f"` (Facebook), `"i"` (Instagram), `"l"` (LinkedIn), `"t"` (Threads), `"w"` (WhatsApp).
+4. **Media & Documents** — Use `imageUrl` (public image URL), `documentUrl` (PDF/DOCX/XLSX URL up to 100MB for WhatsApp), or `imageBuffer` + your own `uploadImage` callback.
 
 ---
 
@@ -125,10 +141,15 @@ const client = new SocialPostingClient(config, options?);
 
 | Param (key)   | Description |
 |---------------|-------------|
-| `postOn`      | `("f" \| "i" \| "l" \| "t")[]` — platforms to post to |
-| `content`     | Main post text |
+| `postOn`      | `("f" \| "i" \| "l" \| "t" \| "w")[]` — platforms to post to |
+| `content`     | Main post text / caption |
 | `imageUrl`    | Public image URL (or use `imageBuffer` + `uploadImage`) |
 | `imageBuffer` | Image bytes; requires `uploadImage` option |
+| `documentUrl` | Public URL of PDF document (or DOCX/XLSX/TXT up to 100MB) for WhatsApp |
+| `whatsappFilename` | Custom filename for PDF / document attachment in WhatsApp (e.g. `Invoice.pdf`) |
+| `whatsappRecipientPhoneNumber` | Recipient phone number with country code (overrides config default) |
+| `whatsappMessageType` | Explicit message type: `"text"` \| `"image"` \| `"document"` \| `"template"` |
+| `whatsappTemplate` | Pre-approved template parameters `{ name, languageCode, components }` |
 | `hashtags`    | `string[]` or single string, appended to content |
 | `platformContent` | Override content per platform |
 | `createAd`    | Create Meta ad from post (needs `adAccountId` in config) |
@@ -202,6 +223,7 @@ Thrown on API or network errors. Properties: `message`, optional `code`, optiona
 | `META_AD_ACCOUNT_ID` | Meta | For `runMetaAds` / ad creation. |
 | `THREADS_USER_ID`, `THREADS_ACCESS_TOKEN` | Threads | From Threads/Meta developer tools. |
 | `LINKEDIN_ACCESS_TOKEN`, `LINKEDIN_PERSON_URN`, `LINKEDIN_ORGANIZATION_URN` | LinkedIn | OAuth token and URN(s). |
+| `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_RECIPIENT_PHONE_NUMBER` | WhatsApp | From WhatsApp Manager / Meta App dashboard. |
 
 **Permalinks:** Successful posts in `platformResults` include a `permalink` when the platform provides it.
 
@@ -236,6 +258,9 @@ await client.crossPost({ postOn: ["f", "i"], content: "Hello", imageBuffer: myBu
 
 **Threads**  
 [Meta for Developers](https://developers.facebook.com/) → add **Threads** product → get User ID and Access Token from Threads API / Tools. Text limit **500 characters**. Long-lived tokens: add users as **Threads testers** for dev; for production, complete App Review. Use **Threads App secret** (not main Facebook App secret) for long-lived exchange.
+
+**WhatsApp (Meta Business Cloud API)**  
+[Meta for Developers](https://developers.facebook.com/) → create/select app → add **WhatsApp** product. Copy your **Phone Number ID** and **Temporary or System User Access Token** (with `whatsapp_business_messaging` scope). Test recipient: enter your phone number under "To" in Meta WhatsApp API setup. For production, add your payment method and verified phone number in WhatsApp Manager. For messaging outside an active 24-hour customer window, create and submit message templates under WhatsApp Manager → Message Templates.
 
 ---
 

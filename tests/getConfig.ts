@@ -32,6 +32,14 @@ export function getTestConfig(): SocialPostingConfig {
     };
   }
 
+  if (process.env.WHATSAPP_ACCESS_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID) {
+    config.whatsapp = {
+      accessToken: process.env.WHATSAPP_ACCESS_TOKEN,
+      phoneNumberId: process.env.WHATSAPP_PHONE_NUMBER_ID,
+      recipientPhoneNumber: process.env.WHATSAPP_RECIPIENT_PHONE_NUMBER || undefined,
+    };
+  }
+
   return config;
 }
 
@@ -48,4 +56,8 @@ export function hasLinkedInConfig(): boolean {
 
 export function hasThreadsConfig(): boolean {
   return !!(process.env.THREADS_USER_ID && process.env.THREADS_ACCESS_TOKEN);
+}
+
+export function hasWhatsAppConfig(): boolean {
+  return !!(process.env.WHATSAPP_ACCESS_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID);
 }
